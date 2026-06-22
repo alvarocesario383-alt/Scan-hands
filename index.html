@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senter Tengkorak Hijau HP</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <script src="https://unpkg.com/ml5@0.12.2/dist/ml5.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #canvas-container {
+            width: 100%;
+            max-width: 480px;
+            height: auto;
+            border: 2px solid #00ff00;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        let handpose;
+        let video;
+        let predictions = [];
+
+        function setup() {
+            // Membuat kanvas yang pas dengan layar HP
+            const canvas = createCanvas(480, 640);
+            canvas.parent('canvas-container');
+
+            // Menyalakan Kamera HP (Kamera Depan)
+            video = createCapture(VIDEO);
+            video.size(width, height);
+            video.hide(); // Sembunyikan video asli, kita gambar lewat p5.js
+
+            // Inisialisasi AI Handpose (Deteksi Tangan)
+            handpose = ml5.handpose(video, modelReady);
+
+            // Setiap kali tangan terdeteksi, simpan koordinatnya
+            handpose.on("predict", results => {
+                predictions = results;
+            });
+        }
+
+        function modelReady() {
+            console.log("Model AI Siap!");
+        }
+
+        function draw() {
+            // Balik efek kamera agar seperti cermin
+            translate(width, 0);
+            scale(-1, 1);
+
+            // Gambar frame kamera ke layar
+            image(video, 0, 0, width, height);
+
+            // Jika tangan terdeteksi, gambar tengkorak hijau
+            if (predictions.length > 0) {
+                drawSkull();
+            }
+        }
+
+        function drawSkull() {
+            // Ambil koordinat telapak tangan (Landmark indeks ke-0 atau ke-9)
+            let landmarks = predictions[0].landmarks;
+            
+            // Titik tengah telapak tangan
+            let palmX = landmarks[9][0];
+            let palmY = landmarks[9][1];
+            
+            // Hitung ukuran berdasarkan jarak pergelangan ke ujung jari
+            let d = dist(landmarks[0][0], landmarks[0][1], landmarks[12][0], landmarks[12][1]);
+            let size = d * 1.2;
+
+            push();
+            translate(palmX, palmY);
+            
+            // Set warna Hijau Neon Transparan
+            fill(0, 255, 0, 200);
+            stroke(0, 100, 0);
+            strokeWeight(size * 0.05);
+
+            // Kepala Utama
+            ellipse(0, -size * 0.1, size * 0.8, size * 0.8);
+            
+            // Rahang/Gigi
+            rect(-size * 0.2, size * 0.2, size * 0.4, size * 0.2, 5);
+
+            // Lubang Mata Hitam
+            fill(0);
+            noStroke();
+            ellipse(-size * 0.15, -size * 0.1, size * 0.18, size * 0.18);
+            ellipse(size * 0.15, -size * 0.1, size * 0.18, size * 0.18);
+
+            // Hidung Segitiga
+            triangle(0, size * 0.02, -size * 0.05, size * 0.1, size * 0.05, size * 0.1);
+
+            // Garis Gigi
+            stroke(0);
+            strokeWeight(2);
+            line(-size * 0.1, size * 0.3, size * 0.1, size * 0.3);
+            line(0, size * 0.2, 0, size * 0.4);
+
+            pop();
+        }
+    </script>
+</body>
+</html>
